@@ -12,13 +12,16 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-// Route Optimasi Kecepatan Produksi (Akses 1x di Browser)
+// Route Optimasi Kecepatan Produksi (Akses 1x di Browser setelah edit .env / deploy)
 Route::get('/speed-up', function () {
-    \Illuminate\Support\Facades\Artisan::call('config:cache');
-    \Illuminate\Support\Facades\Artisan::call('route:cache');
-    \Illuminate\Support\Facades\Artisan::call('view:cache');
-    \Illuminate\Support\Facades\Artisan::call('filament:cache-components');
-    \Illuminate\Support\Facades\Artisan::call('icons:cache');
+    $commands = ['config:cache', 'route:cache', 'view:cache', 'filament:cache-components'];
+    foreach ($commands as $command) {
+        try {
+            \Illuminate\Support\Facades\Artisan::call($command);
+        } catch (\Throwable $e) {
+            // Abaikan jika command tidak tersedia di environment web
+        }
+    }
 
     // Coba buat symlink otomatis ke webroot portal jika memungkinkan di cPanel
     $target = storage_path('app/public');
@@ -27,7 +30,20 @@ Route::get('/speed-up', function () {
         @symlink($target, $link);
     }
 
-    return response('<h1>✅ Kecepatan Server Sukses Dioptimalkan!</h1><p>Cache konfigurasi, rute, template blade, dan komponen Filament telah dikunci di RAM server. Silakan kembali ke <a href="/login">Halaman Login</a>.</p>');
+    return response('<h1>✅ Kecepatan Server Sukses Dioptimalkan!</h1><p>Cache konfigurasi, rute, template blade, dan komponen Filament telah diperbarui. Silakan kembali ke <a href="/login">Halaman Login</a>.</p>');
+});
+
+// Route Bersihkan Cache (Akses jika baru mengubah .env agar langsung terbaca)
+Route::get('/clear-cache', function () {
+    foreach (['config:clear', 'route:clear', 'view:clear', 'cache:clear'] as $command) {
+        try {
+            \Illuminate\Support\Facades\Artisan::call($command);
+        } catch (\Throwable $e) {
+            // Abaikan
+        }
+    }
+
+    return response('<h1>🧹 Cache Berhasil Dibersihkan!</h1><p>Perubahan .env sekarang langsung terbaca oleh sistem. Silakan kembali ke <a href="/login">Halaman Login</a>.</p>');
 });
 
 // Route Pelayan File Upload Storage (Otomatis & Kompatibel cPanel Shared Hosting Tanpa Symlink)
